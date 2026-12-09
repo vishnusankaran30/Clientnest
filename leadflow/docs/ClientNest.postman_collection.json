@@ -1,0 +1,436 @@
+{
+    "info": {
+        "name": "ClientNest API",
+        "description": "Run \"Login\" first: it stores the token. Errors are {\"message\"} or, for validation, {\"message\",\"errors\"}. Limits: 60 requests/minute.",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "auth": {
+        "type": "bearer",
+        "bearer": [
+            {
+                "key": "token",
+                "value": "{{token}}",
+                "type": "string"
+            }
+        ]
+    },
+    "variable": [
+        {
+            "key": "baseUrl",
+            "value": "http://localhost:8000"
+        },
+        {
+            "key": "email",
+            "value": ""
+        },
+        {
+            "key": "password",
+            "value": ""
+        },
+        {
+            "key": "token",
+            "value": ""
+        },
+        {
+            "key": "leadId",
+            "value": ""
+        },
+        {
+            "key": "noteId",
+            "value": ""
+        },
+        {
+            "key": "followUpId",
+            "value": ""
+        },
+        {
+            "key": "companyKey",
+            "value": ""
+        },
+        {
+            "key": "webhookSecret",
+            "value": ""
+        }
+    ],
+    "item": [
+        {
+            "name": "Auth",
+            "item": [
+                {
+                    "name": "Login",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/api/v1/login",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"device_name\": \"postman\"\n}"
+                        },
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "if (pm.response.code === 200) pm.collectionVariables.set('token', pm.response.json().token);"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Me",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/api/v1/me"
+                    }
+                },
+                {
+                    "name": "Logout",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/api/v1/logout"
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Leads",
+            "item": [
+                {
+                    "name": "List leads",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/api/v1/leads?per_page=15&page=1"
+                    }
+                },
+                {
+                    "name": "Search and filter",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/api/v1/leads?search=postman&status=new&source=manual"
+                    }
+                },
+                {
+                    "name": "Create lead",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/api/v1/leads",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"name\": \"Postman Lead\",\n  \"email\": \"postman.lead@example.com\",\n  \"phone\": \"9876511111\",\n  \"status\": \"new\",\n  \"value\": 25000\n}"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "if (pm.response.code === 201) pm.collectionVariables.set('leadId', pm.response.json().data.id);"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Show lead",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/api/v1/leads/{{leadId}}"
+                    }
+                },
+                {
+                    "name": "Update lead (send all fields)",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/api/v1/leads/{{leadId}}",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"name\": \"Postman Lead\",\n  \"email\": \"postman.lead@example.com\",\n  \"phone\": \"9876511111\",\n  \"status\": \"contacted\",\n  \"value\": 25000\n}"
+                        }
+                    }
+                },
+                {
+                    "name": "Delete lead (admin)",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/api/v1/leads/{{leadId}}"
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Notes",
+            "item": [
+                {
+                    "name": "List notes",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/api/v1/leads/{{leadId}}/notes"
+                    }
+                },
+                {
+                    "name": "Add note",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/api/v1/leads/{{leadId}}/notes",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"body\": \"Called, asked for a quote.\"\n}"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "if (pm.response.code === 201) pm.collectionVariables.set('noteId', pm.response.json().data.id);"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Delete note",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/api/v1/leads/{{leadId}}/notes/{{noteId}}"
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Follow-ups",
+            "item": [
+                {
+                    "name": "List follow-ups",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/api/v1/leads/{{leadId}}/follow-ups"
+                    }
+                },
+                {
+                    "name": "Schedule (due_at: YYYY-MM-DDTHH:mm, today or later)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/api/v1/leads/{{leadId}}/follow-ups",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"title\": \"Send quote\",\n  \"due_at\": \"{{dueAt}}\"\n}"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "prerequest",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.variables.set('dueAt', new Date(Date.now() + 172800000).toISOString().slice(0, 16));"
+                                ]
+                            }
+                        },
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "if (pm.response.code === 201) pm.collectionVariables.set('followUpId', pm.response.json().data.id);"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Complete",
+                    "request": {
+                        "method": "PATCH",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/api/v1/leads/{{leadId}}/follow-ups/{{followUpId}}/complete"
+                    }
+                },
+                {
+                    "name": "Delete follow-up",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/api/v1/leads/{{leadId}}/follow-ups/{{followUpId}}"
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Webhook",
+            "item": [
+                {
+                    "name": "Create lead (signed)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "X-Company-Key",
+                                "value": "{{companyKey}}"
+                            },
+                            {
+                                "key": "Idempotency-Key",
+                                "value": "{{idempotencyKey}}"
+                            },
+                            {
+                                "key": "X-Signature",
+                                "value": "{{signature}}"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/api/webhooks/leads",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"name\": \"Hook Lead\",\n  \"email\": \"hook.lead@example.com\"\n}"
+                        },
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "prerequest",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const key = 'postman-' + Date.now();",
+                                    "const signature = CryptoJS.HmacSHA256(key + '.' + pm.request.body.raw, pm.collectionVariables.get('webhookSecret')).toString();",
+                                    "pm.variables.set('idempotencyKey', key);",
+                                    "pm.variables.set('signature', signature);"
+                                ]
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

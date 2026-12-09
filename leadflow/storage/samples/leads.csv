@@ -1,0 +1,7 @@
+name,email,phone,status,value
+Asha Menon,asha.menon@example.com,9876500001,new,45000
+Rahul Verma,rahul.verma@example.com,9876500002,contacted,120000
+Priya Nair,priya.nair@example.com,,qualified,80000
+Imran Sheikh,,9876500004,new,
+Broken Row,not-an-email,12,unknown,-5
+Asha Again,asha.menon@example.com,9876500006,new,1000

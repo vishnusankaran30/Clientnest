@@ -1,0 +1,111 @@
+@import 'tailwindcss';
+
+/* Tell Tailwind where to look for class names. */
+@source '../../storage/framework/views/*.php';
+@source '../**/*.blade.php';
+@source '../**/*.js';
+@source '../../app/Enums/*.php';
+
+/*
+ * ClientNest design tokens. Tailwind 4 has no tailwind.config.js: this block is the
+ * "theme.extend". Each line creates the utilities (bg-primary, text-muted, ...) AND a
+ * CSS variable (var(--color-primary)). "static" keeps every variable, so JavaScript
+ * can read them even when no class uses one.
+ */
+@theme static {
+    --font-sans: 'Poppins', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+    --color-primary: #0f6e56;
+    --color-primary-hover: #085041;
+    --color-primary-light: #e1f5ee;
+
+    --color-secondary: #ef9f27;
+    --color-secondary-hover: #ba7517;
+    --color-secondary-light: #faeeda;
+
+    --color-success: #1d9e75;
+    --color-success-light: #e6f6ef;
+    --color-success-strong: #14704f; /* readable as text on white (WCAG AA) */
+
+    --color-danger: #e24b4a;
+    --color-danger-light: #fcebea;
+    --color-danger-strong: #b32d2c; /* readable as text, and behind white text */
+    --color-danger-hover: #8f2322;
+
+    --color-text: #1f2933;
+    --color-muted: #6b7280;
+    --color-page: #f7f8f6;
+    --color-card: #ffffff;
+    --color-border: #e5e7eb;
+    --color-chart-neutral: #9ca3af;
+}
+
+@layer base {
+    /* Native checkboxes and radios take the brand colour. */
+    input[type='checkbox'],
+    input[type='radio'] {
+        accent-color: var(--color-primary);
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--color-primary);
+        outline-offset: 2px;
+    }
+}
+
+/* Hides Alpine-controlled elements until Alpine has booted (avoids flicker). */
+[x-cloak] {
+    display: none !important;
+}
+
+/*
+ * Touch screens and phones: 44px tap targets, and 16px text in fields so iOS Safari
+ * does not zoom the page when a field gets focus. This block is not inside a @layer
+ * on purpose: unlayered CSS beats the Tailwind size classes (text-sm, py-1 ...).
+ * Mouse users on a wide screen are unaffected.
+ */
+@media (max-width: 1023px), (pointer: coarse) {
+    input:not([type='checkbox'], [type='radio'], [type='hidden']),
+    select,
+    textarea {
+        min-height: 2.75rem;
+        font-size: 1rem;
+    }
+
+    button,
+    summary,
+    input[type='submit'] {
+        min-height: 2.75rem;
+    }
+
+    /* Icon-only buttons (show password, close) are at least 44px wide too. */
+    button:not([class*='w-']) {
+        min-width: 2.75rem;
+    }
+
+    /* Links that act as buttons or navigation, but not links inside a sentence. */
+    aside a,
+    a.hover\:underline:not(p a),
+    a[class*='rounded-'],
+    a[class*='border-b-2'],
+    a[class*='min-w-9'] {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 2.75rem;
+    }
+
+    /* Short text links ("Edit", "Clear") get a wide enough target, tabs keep their own width. */
+    a.hover\:underline:not(p a) {
+        min-width: 2.75rem;
+    }
+
+    a[class*='border-b-2'] {
+        flex-shrink: 0;
+        white-space: nowrap;
+    }
+
+    aside a {
+        display: flex;
+    }
+}

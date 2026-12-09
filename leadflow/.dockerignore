@@ -1,0 +1,36 @@
+# Never bake secrets or local state into an image.
+.env
+.env.*
+!.env.example
+
+.git
+.gitignore
+.gitattributes
+.claude
+.vscode
+.idea
+
+# Installed inside the image instead.
+node_modules
+vendor
+public/build
+public/hot
+public/storage
+
+# Runtime data.
+storage/logs/*
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/views/*
+storage/app/*
+bootstrap/cache/*.php
+
+# Not needed to run the app.
+tests
+docs
+railway
+phpunit*.xml
+.phpunit.cache
+*.md
+Dockerfile
+.dockerignore
