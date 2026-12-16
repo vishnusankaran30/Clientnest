@@ -306,7 +306,7 @@ collection variables and run **Login**. Base path: `/api/v1`. Send `Accept: appl
 `Authorization: Bearer <token>`.
 
 ## Deployment (free)
-Everything below costs nothing: a **Render** free web service (Docker) and a free **Aiven PostgreSQL** database.
+Everything below costs nothing: a **Render** free web service (Docker) and a free **Neon PostgreSQL** database.
 Local development keeps using MySQL; production uses PostgreSQL (the code runs on both).
 
 ### What you get, and the limits of the free tier
@@ -318,28 +318,35 @@ Local development keeps using MySQL; production uses PostgreSQL (the code runs o
   logs go to the Render log viewer (`LOG_CHANNEL=stderr`).
 - **No background worker or cron daemon:** the queue runs inline (`QUEUE_CONNECTION=sync`) and the scheduler is
   triggered by an external pinger calling `/cron/run`.
-- **Free database limits:** Aiven's free PostgreSQL is small (about 1 GB, one node) and is powered off if it is
-  unused for a long time. Fine for a demo; not for real customer data.
+- **Free database limits:** Neon's free plan has a small storage quota and suspends the compute after about 5 minutes
+  without queries; the first query after that takes a moment to wake it. Fine for a demo; check Neon's current
+  limits before storing real customer data.
 - Mail: there is no mail catcher; use `MAIL_MAILER=log` to read emails in the logs, or Gmail SMTP (below).
 
-### 1. Aiven PostgreSQL
-1. Sign up at [aiven.io](https://aiven.io) and create a **Free** PostgreSQL service (pick a region near your
-   Render region).
-2. Wait until it is **Running**, then copy the **Service URI**. It looks like
-   `postgres://avnadmin:PASSWORD@pg-xxxx.aivencloud.com:12345/defaultdb?sslmode=require`.
-3. Keep `sslmode=require`: Aiven only accepts encrypted connections. This URI is your `DB_URL`.
-4. If the service has an IP allow-list, allow `0.0.0.0/0` (Render's free service has no fixed IP).
+### 1. Neon PostgreSQL
+1. Sign up at [neon.tech](https://neon.tech) and create a project. Pick the AWS **Asia Pacific (Singapore)** region
+   so it sits next to the Render service.
+2. Open **Connect** and copy two strings: the *pooled* one (host contains `-pooler`; this is `DB_URL`) and the *direct*
+   one (connection pooling off; this is `DB_URL_UNPOOLED`). They look like
+   `postgresql://USER:PASSWORD@ep-xxxx(-pooler).ap-southeast-1.aws.neon.tech/neondb?sslmode=require`.
+3. Keep `sslmode=require`: Neon only accepts encrypted connections. This string is your `DB_URL`.
+   The app detects the pooled host and switches PDO to emulated prepares (`DB_EMULATE_PREPARES`), which Neon's
+   PgBouncer pooler needs for transactions to work.
 
 ### 2. Render, from GitHub
 1. Push the repository to GitHub. Generate an app key locally and keep it for step 3:
    `php artisan key:generate --show`
-2. In Render choose **New > Blueprint**, select the repository. Render reads [render.yaml](../../render.yaml)
-   (at the repository root) and builds the [Dockerfile](Dockerfile). No Blueprint? Create a **Web Service**,
-   runtime **Docker**, Dockerfile path `./crm-laravel/leadflow/Dockerfile`, Docker context
-   `./crm-laravel/leadflow`, instance type **Free**, health check path `/healthz`.
-3. Fill in the variables Render asks for (table below), then deploy. On every start the container runs
-   `migrate --force`, caches config, routes and views, and starts nginx on Render's `PORT`.
-4. Open the service URL. With `DEMO_MODE=true` the first start seeds demo data automatically.
+2. In Render choose **New > Blueprint** and select the repository. Render reads [render.yaml](../render.yaml)
+   (at the repository root): a Docker web service on the free plan in Singapore, built from
+   [leadflow/Dockerfile](Dockerfile) with `leadflow/` as the Docker context, health check `/healthz`. The
+   database is **not** created by the Blueprint; you bring your own Neon database.
+   No Blueprint? Create a **Web Service**, runtime **Docker**, Dockerfile path `./leadflow/Dockerfile`, Docker
+   context `./leadflow`, instance type **Free**, health check path `/healthz`, and add the variables below.
+3. Render asks for the variables marked `sync: false` (`APP_KEY`, `APP_URL`, `DB_URL`; table below), then deploys.
+   On every start the container runs `php artisan migrate --force` (never `migrate:fresh`), caches config, routes
+   and views, and starts nginx on Render's `PORT`.
+4. Set `APP_URL` to the `https://<name>.onrender.com` address Render shows, redeploy if you set it after the first
+   deploy, and open it. With `DEMO_MODE=true` the first start seeds demo data into an empty database.
 
 ### Environment variables
 | Variable | Value | Notes |
@@ -353,7 +360,8 @@ Local development keeps using MySQL; production uses PostgreSQL (the code runs o
 | `TRUSTED_PROXIES` | `*` | Render's proxy supplies the real IP and scheme |
 | `SESSION_SECURE_COOKIE` | `true` | |
 | `DB_CONNECTION` | `pgsql` | |
-| `DB_URL` | Aiven Service URI | includes `?sslmode=require`; **secret** |
+| `DB_URL` | Neon **pooled** connection string | host contains `-pooler`, ends `?sslmode=require`; **secret** |
+| `DB_URL_UNPOOLED` | Neon **direct** connection string | used only for `migrate` on start; **secret** |
 | `DB_SSLMODE` | `require` | belt and braces if the URI has no `sslmode` |
 | `SESSION_DRIVER` / `CACHE_STORE` | `database` | |
 | `QUEUE_CONNECTION` | `sync` | no worker on the free plan |
@@ -429,7 +437,7 @@ service. To scale beyond one service, move uploads to S3-compatible storage firs
 ### 1. Create the services
 1. Push the repository to GitHub.
 2. In Railway, create a project from the repository.
-3. In the app service settings, set **Root Directory** to `crm-laravel/leadflow`.
+3. In the app service settings, set **Root Directory** to `leadflow`.
 4. Add a **MySQL** database to the project.
 5. Add a **Volume** to the app service, mounted at `/app/storage/app/private`.
 6. Set the **Custom Start Command** to `sh railway/start.sh`.

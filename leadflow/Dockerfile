@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 #
 # Production image for Render's free web service: nginx + PHP-FPM in one container.
-# Build context is this folder (crm-laravel/leadflow).
+# Build context is this folder (leadflow/ at the repository root; see ../render.yaml).
 #   docker build -t clientnest .
 
 # ---------- 1. Front-end assets (Vite + Tailwind) ----------

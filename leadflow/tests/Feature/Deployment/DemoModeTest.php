@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Deployment;
 
+use App\Models\Customer;
+use App\Models\Lead;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -110,8 +112,24 @@ class DemoModeTest extends TestCase
 
         $this->artisan('demo:reset', ['--if-empty' => true])->assertSuccessful();
 
+        // Existing rows survive. (A database without customers is treated as a half-finished
+        // first boot and completed, but nothing is deleted.)
         $this->assertDatabaseHas('users', ['email' => 'keep@example.com']);
-        $this->assertDatabaseMissing('users', ['email' => config('demo.email')]);
+    }
+
+    public function test_if_empty_seeds_once_and_never_duplicates_on_restart(): void
+    {
+        $this->demoOn();
+
+        $this->artisan('demo:reset', ['--if-empty' => true])->assertSuccessful();
+        $counts = [User::count(), Lead::count(), Customer::count()];
+        $this->assertGreaterThan(0, $counts[2]);
+
+        // Restart / redeploy: the start script runs the same command again.
+        $this->artisan('demo:reset', ['--if-empty' => true])->assertSuccessful();
+        $this->artisan('demo:reset', ['--if-empty' => true])->assertSuccessful();
+
+        $this->assertSame($counts, [User::count(), Lead::count(), Customer::count()]);
     }
 
     public function test_seeders_run_in_production_only_in_demo_mode(): void

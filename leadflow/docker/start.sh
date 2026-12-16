@@ -9,6 +9,11 @@ if [ -z "${APP_KEY:-}" ]; then
     exit 1
 fi
 
+if [ "${DB_CONNECTION:-}" = "pgsql" ] && [ -z "${DB_URL:-}" ] && [ -z "${DATABASE_URL:-}" ] && [ -z "${DB_HOST:-}" ]; then
+    echo "DB_URL is not set. Paste the Neon connection string (it ends in ?sslmode=require)." >&2
+    exit 1
+fi
+
 # Render tells us which port to listen on.
 sed "s/__PORT__/${PORT:-10000}/g" /etc/nginx/nginx.conf.template > /etc/nginx/nginx.conf
 
@@ -16,7 +21,9 @@ php artisan storage:link --force || true
 
 # A free database can take a few seconds to wake up, so retry before giving up.
 attempt=1
-until php artisan migrate --force; do
+# Migrations use Neon's direct (unpooled) connection when DB_URL_UNPOOLED is set;
+# the app itself runs on the pooled DB_URL.
+until DB_URL="${DB_URL_UNPOOLED:-${DB_URL:-}}" php artisan migrate --force; do
     if [ "$attempt" -ge 5 ]; then
         echo "Migrations failed after $attempt attempts." >&2
         exit 1
@@ -26,9 +33,11 @@ until php artisan migrate --force; do
     sleep 5
 done
 
-# Public demo: fill an empty database with demo data. Never wipes existing data.
+# Public demo: fill an empty database with demo data (direct connection, like the
+# migrations). --if-empty never wipes and never adds a second batch, so restarts and
+# redeploys leave existing data alone. Only the daily 03:00 scheduler job resets.
 if [ "${DEMO_MODE:-false}" = "true" ]; then
-    php artisan demo:reset --if-empty || echo "Demo seeding failed; continuing." >&2
+    DB_URL="${DB_URL_UNPOOLED:-${DB_URL:-}}" php artisan demo:reset --if-empty || echo "Demo seeding failed; continuing." >&2
 fi
 
 # Cache after the environment is final. They are rebuilt on every start.

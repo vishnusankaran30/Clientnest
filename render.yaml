@@ -1,0 +1,84 @@
+# Render Blueprint: ClientNest web service (Docker, free plan, Singapore).
+# The database is NOT created here: it is an external Neon PostgreSQL project.
+# Variables marked "sync: false" hold secrets or per-deployment values. They are never
+# stored in this repository: Render asks for them in the dashboard on first deploy.
+services:
+  - type: web
+    name: clientnest
+    runtime: docker
+    plan: free
+    region: singapore
+    # The app lives in leadflow/. Both paths are relative to the repository root.
+    dockerfilePath: ./leadflow/Dockerfile
+    dockerContext: ./leadflow
+    # Answered by nginx itself (see leadflow/docker/nginx.conf.template).
+    healthCheckPath: /healthz
+    autoDeploy: true
+    # Only rebuild when the app or this file changes.
+    buildFilter:
+      paths:
+        - leadflow/**
+        - render.yaml
+    envVars:
+      # ---- Application ----
+      - key: APP_NAME
+        value: ClientNest
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_KEY # php artisan key:generate --show
+        sync: false
+      - key: APP_URL # https://<your-service>.onrender.com, no trailing slash
+        sync: false
+      - key: APP_TIMEZONE
+        value: Asia/Kolkata
+
+      # ---- HTTPS behind Render's proxy ----
+      - key: FORCE_HTTPS
+        value: "true"
+      - key: TRUSTED_PROXIES
+        value: "*"
+      - key: SESSION_SECURE_COOKIE
+        value: "true"
+
+      # ---- Database: Neon PostgreSQL ----
+      - key: DB_CONNECTION
+        value: pgsql
+      - key: DB_URL # Neon POOLED connection string (host contains -pooler), ?sslmode=require
+        sync: false
+      - key: DB_URL_UNPOOLED # Neon DIRECT connection string; used only for migrations at start
+        sync: false
+      - key: DB_SSLMODE
+        value: require
+
+      # ---- Sessions, cache, queue, logs ----
+      - key: SESSION_DRIVER
+        value: database
+      - key: SESSION_ENCRYPT
+        value: "true"
+      - key: CACHE_STORE
+        value: database
+      # No worker on the free plan: queued jobs run inside the request.
+      - key: QUEUE_CONNECTION
+        value: sync
+      - key: LOG_CHANNEL
+        value: stderr
+      - key: LOG_LEVEL
+        value: warning
+      - key: AUDIT_LOG_DRIVER
+        value: stderr
+
+      # ---- Mail: written to the log until you configure SMTP (see README) ----
+      - key: MAIL_MAILER
+        value: log
+      - key: MAIL_FROM_ADDRESS
+        value: no-reply@clientnest.test
+
+      # ---- Scheduler and demo ----
+      - key: CRON_TOKEN # used by the external pinger: /cron/run?token=...
+        generateValue: true
+      # true: seeds demo data into an EMPTY database and shows the demo login.
+      # Also wipes and re-seeds daily at 03:00 once the pinger runs. Never use with real data.
+      - key: DEMO_MODE
+        value: "true"

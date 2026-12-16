@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Models\Customer;
 use App\Models\User;
 use App\Support\Demo;
 use Database\Seeders\DatabaseSeeder;
@@ -25,7 +26,10 @@ class DemoReset extends Command
         }
 
         if ($this->option('if-empty')) {
-            if (User::query()->exists()) {
+            // Skip only when BOTH halves exist. The two seeders are separate transactions, so a
+            // failed first boot can leave users without customers; the seeders are idempotent
+            // (they never add a second batch), so re-running them just completes the demo.
+            if (User::query()->exists() && Customer::withTrashed()->exists()) {
                 $this->info('Demo data already present. Nothing to do.');
 
                 return self::SUCCESS;
