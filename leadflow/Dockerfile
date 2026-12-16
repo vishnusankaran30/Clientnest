@@ -27,7 +27,7 @@ RUN composer dump-autoload --no-dev --optimize --classmap-authoritative --no-scr
 # ---------- 3. Runtime ----------
 FROM php:8.3-fpm-alpine AS app
 
-COPY --from=ghcr.io/mlocati/php-extensions-installer:latest /usr/bin/install-php-extensions /usr/local/bin/
+COPY --from=mlocati/php-extension-installer:latest /usr/bin/install-php-extensions /usr/local/bin/
 
 # pdo_pgsql = production (Aiven PostgreSQL). pdo_mysql keeps the same image usable with MySQL.
 # gd + exif: avatar processing. intl/bcmath/zip/mbstring: framework and packages.
