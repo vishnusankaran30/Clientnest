@@ -37,7 +37,15 @@ done
 # migrations). --if-empty never wipes and never adds a second batch, so restarts and
 # redeploys leave existing data alone. Only the daily 03:00 scheduler job resets.
 if [ "${DEMO_MODE:-false}" = "true" ]; then
-    DB_URL="${DB_URL_UNPOOLED:-${DB_URL:-}}" php artisan demo:reset --if-empty || echo "Demo seeding failed; continuing." >&2
+    echo "DEMO_MODE is on: checking whether demo data needs seeding..." >&2
+    # No PHP time limit: seeding can take a few minutes over the network.
+    if DB_URL="${DB_URL_UNPOOLED:-${DB_URL:-}}" php -d max_execution_time=0 artisan demo:reset --if-empty; then
+        echo "Demo data is ready." >&2
+    else
+        echo "DEMO SEEDING FAILED (see the error above). The app will start, but the demo login will not work." >&2
+    fi
+else
+    echo "DEMO_MODE is '${DEMO_MODE:-unset}' (must be exactly: true), so no demo data is seeded." >&2
 fi
 
 # Cache after the environment is final. They are rebuilt on every start.

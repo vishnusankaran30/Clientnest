@@ -132,6 +132,15 @@ class DemoModeTest extends TestCase
         $this->assertSame($counts, [User::count(), Lead::count(), Customer::count()]);
     }
 
+    public function test_demo_seeder_dependencies_ship_in_the_production_image(): void
+    {
+        // The image installs with --no-dev, and CustomerDemoSeeder calls fake().
+        $composer = json_decode((string) file_get_contents(base_path('composer.json')), true);
+
+        $this->assertArrayHasKey('fakerphp/faker', $composer['require']);
+        $this->assertArrayNotHasKey('fakerphp/faker', $composer['require-dev']);
+    }
+
     public function test_seeders_run_in_production_only_in_demo_mode(): void
     {
         $this->app->detectEnvironment(fn () => 'production');

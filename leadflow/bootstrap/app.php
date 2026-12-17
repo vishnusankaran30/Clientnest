@@ -13,6 +13,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Exception\SuspiciousOperationException;
 use Illuminate\Support\Facades\Route;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -42,7 +43,14 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Reject forged Host headers, which would otherwise end up in emailed
         // links. Allows APP_URL's host; not enforced locally or in tests.
-        $middleware->trustHosts();
+        // Also trust the hostname the platform assigned (Render sets RENDER_EXTERNAL_HOSTNAME
+        // itself), so a mistyped or stale APP_URL cannot lock every visitor out. Any other
+        // Host header is still rejected.
+        $middleware->trustHosts(at: function (): array {
+            $platformHost = trim((string) env('RENDER_EXTERNAL_HOSTNAME'));
+
+            return $platformHost !== '' ? ['^'.preg_quote(strtolower($platformHost), '/').'$'] : [];
+        });
 
         // Added to every web request.
         $middleware->web(append: [EnsureAccountIsActive::class]);
@@ -53,6 +61,10 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->render(new ApiExceptionRenderer());
+
+        // Laravel hides these by default. A rejected Host header is the first thing to check
+        // when every page returns 400, so write it to the log ('Untrusted Host "..."').
+        $exceptions->stopIgnoring(SuspiciousOperationException::class);
 
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
